@@ -1,0 +1,52 @@
+#!/usr/bin/env python3
+
+#
+# Copyright (C) 2026 Genius Dynamics
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+
+# Publish the Coolify proxy on the reserved high port when local hosting is
+# enabled. Idempotent: it runs on every configure-module and leaves the file
+# alone when it already matches. A proxy reset in Coolify regenerates the
+# compose file, so the next configure applies the ports again.
+
+import os
+import subprocess
+import sys
+
+from coolify_proxy import COMPOSE, rewrite_ports
+
+
+def podman(*args, input=None):
+    return subprocess.run(["podman", *args], input=input, capture_output=True, text=True)
+
+
+def main():
+    if os.environ.get("LOCAL_HOSTING_ENABLED") != "1":
+        return 0
+    port = os.environ.get("PROXY_TCP_PORT", "")
+    if not port:
+        print("PROXY_TCP_PORT is not set: the Coolify proxy is left unchanged", file=sys.stderr)
+        return 0
+    if podman("exec", "coolify-app", "test", "-f", COMPOSE).returncode:
+        print("The Coolify proxy is not configured yet: nothing to patch", file=sys.stderr)
+        return 0
+    text = podman("exec", "coolify-app", "cat", COMPOSE).stdout
+    new, changed = rewrite_ports(text, port)
+    if not changed:
+        return 0
+    res = podman("exec", "-i", "coolify-app", "sh", "-c", f"cat > {COMPOSE}", input=new)
+    if res.returncode:
+        print(res.stderr, file=sys.stderr)
+        return 1
+    print(f"Coolify proxy ports set to 127.0.0.1:{port}:80", file=sys.stderr)
+    # Recreate the proxy when it runs, through the same socket Coolify uses
+    if podman("exec", "coolify-app", "docker", "inspect", "coolify-proxy").returncode == 0:
+        up = podman("exec", "coolify-app", "docker", "compose", "-f", COMPOSE, "up", "-d")
+        print(up.stdout + up.stderr, file=sys.stderr)
+        return up.returncode
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

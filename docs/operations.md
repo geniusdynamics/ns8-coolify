@@ -77,13 +77,18 @@ The module reserves a fourth TCP port for Coolify's proxy
 here: a rootless user cannot open privileged ports on the node and NS8 Traefik
 already owns them. To publish a Coolify app:
 
-1. In Coolify, *Servers > this server > Proxy > Configuration*, set the proxy
-   ports to `127.0.0.1:<proxy_tcp_port>:80` (drop the 80/443 mappings) and
-   disable the HTTPS redirect: NS8 Traefik terminates TLS. Make the change
-   there, not on disk: Coolify rewrites the proxy compose file from its saved
-   configuration.
+1. Enable local hosting. On every configure the module patches the Coolify
+   proxy compose (`/data/coolify/proxy/docker-compose.yml` inside the app
+   container): the HTTP entrypoint is published on
+   `127.0.0.1:<proxy_tcp_port>:80` and the 443 and 8080 mappings are dropped,
+   because NS8 Traefik terminates TLS and owns the public ports. The proxy is
+   recreated through the Podman socket when it runs.
 2. In NS8, create an HTTP route for the app domain pointing to
    `http://127.0.0.1:<proxy_tcp_port>` (Sites page, with Let's Encrypt).
 3. The Coolify proxy matches the domain and forwards to the app container.
+
+If Coolify regenerates its proxy configuration (a reset or a save in
+*Servers > Proxy*), configure the module again: the patch is idempotent and
+re-applies the ports.
 
 Keep the proxy bound to `127.0.0.1`: NS8 Traefik is the only public entry.
