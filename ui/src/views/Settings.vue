@@ -130,6 +130,19 @@
                     :disabled="loading.getConfiguration || loading.configureModule"
                     class="mg-bottom"
                   ></cv-text-input>
+                  <cv-toggle
+                    v-model="localHostingEnabled"
+                    :label="$t('settings.local_hosting')"
+                    :disabled="loading.getConfiguration || loading.configureModule"
+                    class="mg-bottom"
+                  >
+                    <template slot="text-left">{{
+                      $t("settings.disabled")
+                    }}</template>
+                    <template slot="text-right">{{
+                      $t("settings.enabled")
+                    }}</template>
+                  </cv-toggle>
                   <div class="oidc-help">
                     <p>{{ $t("settings.oidc_help") }}</p>
                     <ul>
@@ -219,6 +232,7 @@ export default {
       pruneEnabled: true,
       pruneRetentionDays: "7",
       allowedIpsText: "",
+      localHostingEnabled: false,
       loading: {
         getConfiguration: false,
         configureModule: false,
@@ -305,6 +319,7 @@ export default {
       this.pruneEnabled = config.prune_enabled !== false;
       this.pruneRetentionDays = String(config.prune_retention_days || 7);
       this.allowedIpsText = (config.allowed_ips || []).join(", ");
+      this.localHostingEnabled = !!config.enable_local_hosting;
 
       this.loading.getConfiguration = false;
       this.focusElement("host");
@@ -388,6 +403,7 @@ export default {
             resource_profile: this.resourceProfile,
             prune_enabled: this.pruneEnabled,
             prune_retention_days: Number(this.pruneRetentionDays),
+            enable_local_hosting: this.localHostingEnabled,
             allowed_ips: this.allowedIpsText
               .split(",")
               .map((ip) => ip.trim())

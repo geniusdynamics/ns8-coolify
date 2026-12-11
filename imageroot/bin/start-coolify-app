@@ -1,0 +1,42 @@
+#!/bin/bash
+
+#
+# Copyright (C) 2026 Genius Dynamics
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+
+# Start the Coolify application container in the module pod.
+#
+# With LOCAL_HOSTING_ENABLED=1 the module user's Podman socket is mounted in
+# the container as /var/run/docker.sock, so Coolify can deploy containers on
+# this node with its own Docker client. The socket is enabled by
+# configure-module; when the toggle is off it is not mounted at all, so the
+# container never sees a stale path.
+
+set -e
+
+extra=()
+if [ "${LOCAL_HOSTING_ENABLED:-0}" = "1" ]; then
+    # No SELinux relabel on the socket (it would break it), and the container
+    # needs the runtime label disabled to connect to it, as in ns8-mailcow's
+    # dockerapi container.
+    extra+=(--security-opt=label=disable)
+    extra+=("--volume" "${XDG_RUNTIME_DIR}/podman/podman.sock:/var/run/docker.sock")
+fi
+
+exec /usr/bin/podman run \
+    --conmon-pidfile "${XDG_RUNTIME_DIR}/coolify-app.pid" \
+    --cidfile "${XDG_RUNTIME_DIR}/coolify-app.ctr-id" \
+    --cgroups=no-conmon \
+    --pod-id-file "${XDG_RUNTIME_DIR}/coolify.pod-id" \
+    --replace -d --name coolify-app \
+    --env-file coolify.env --env-file coolify-db.env \
+    --volume coolify-ssh:/var/www/html/storage/app/ssh:Z \
+    --volume coolify-applications:/var/www/html/storage/app/applications:Z \
+    --volume coolify-databases:/var/www/html/storage/app/databases:Z \
+    --volume coolify-services:/var/www/html/storage/app/services:Z \
+    --volume coolify-backups:/var/www/html/storage/app/backups:Z \
+    --volume coolify-webhooks:/var/www/html/storage/app/webhooks-during-maintenance:Z \
+    --volume coolify-images:/var/www/html/storage/app/images:Z \
+    "${extra[@]}" \
+    "${COOLIFY_IMAGE}"

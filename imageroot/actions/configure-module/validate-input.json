@@ -70,6 +70,12 @@
             "description": "Keep images and build cache newer than this many days",
             "default": 7
         },
+        "enable_local_hosting": {
+            "type": "boolean",
+            "title": "Allow local hosting",
+            "description": "Mount this instance's Podman socket in Coolify so it can deploy containers on this node; off by default",
+            "default": false
+        },
         "allowed_ips": {
             "type": "array",
             "items": {

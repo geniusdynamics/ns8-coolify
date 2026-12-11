@@ -15,6 +15,21 @@ Realtime server answers
     ...    return_rc=True  return_stdout=False
     Should Be Equal As Integers    ${rc}  0
 
+Podman socket is active
+    ${output} =    Execute Command    runagent -m ${module_id} systemctl --user is-active podman.socket
+    ...    return_rc=True
+    Should Contain    ${output}    active
+
+Coolify app has the podman socket
+    ${rc} =    Execute Command    runagent -m ${module_id} podman exec coolify-app test -S /var/run/docker.sock
+    ...    return_rc=True  return_stdout=False
+    Should Be Equal As Integers    ${rc}  0
+
+Coolify app has no podman socket
+    ${rc} =    Execute Command    runagent -m ${module_id} podman exec coolify-app test -S /var/run/docker.sock
+    ...    return_rc=True  return_stdout=False
+    Should Not Be Equal As Integers    ${rc}  0
+
 Database has its tables
     [Arguments]    ${module_id}
     ${output}  ${rc} =    Execute Command    runagent -m ${module_id} podman exec postgres-app psql -U coolify -d coolify -tAc "select count(*) from information_schema.tables where table_schema='public'"
@@ -145,6 +160,41 @@ Check if the restored instance keeps its data
     # The PostgreSQL dump was loaded: the Coolify schema is back
     Wait Until Keyword Succeeds    5 min    15 sec    Database has its tables    ${module_id}
     Wait Until Keyword Succeeds    15 min    15 sec    Coolify answers through Traefik
+
+Check if local hosting can be enabled
+    ${rc} =    Execute Command    api-cli run module/${module_id}/configure-module --data '{"host":"${HOST}","http2https":true,"lets_encrypt":false,"enable_local_hosting":true}'
+    ...    return_rc=True  return_stdout=False
+    Should Be Equal As Integers    ${rc}  0
+    Podman socket is active
+    Wait Until Keyword Succeeds    5 min    10 sec    Coolify app has the podman socket
+    ${output}  ${rc} =    Execute Command    api-cli run module/${module_id}/get-configuration
+    ...    return_rc=True
+    Should Be Equal As Integers    ${rc}  0
+    &{config} =    Evaluate    json.loads('''${output}''')    modules=json
+    Should Not Be Equal As Integers    ${config.proxy_tcp_port}    0
+
+Check if local hosting can be disabled
+    ${rc} =    Execute Command    api-cli run module/${module_id}/configure-module --data '{"host":"${HOST}","http2https":true,"lets_encrypt":false,"enable_local_hosting":false}'
+    ...    return_rc=True  return_stdout=False
+    Should Be Equal As Integers    ${rc}  0
+    Wait Until Keyword Succeeds    5 min    10 sec    Coolify app has no podman socket
+
+Check if a second instance is isolated
+    ${output}  ${rc} =    Execute Command    add-module ${IMAGE_URL} 1
+    ...    return_rc=True
+    Should Be Equal As Integers    ${rc}  0
+    &{second} =    Evaluate    ${output}
+    Set Suite Variable    ${second_id}    ${second.module_id}
+    ${rc} =    Execute Command    api-cli run module/${second_id}/configure-module --data '{"host":"second.${HOST}","http2https":true,"lets_encrypt":false}'
+    ...    return_rc=True  return_stdout=False
+    Should Be Equal As Integers    ${rc}  0
+    # Each instance gets its own NS8 TCP ports
+    ${ports1} =    Execute Command    runagent -m ${module_id} grep -E '^(CLIENT|SOCKET|WEBSOCKET|PROXY)_TCP_PORT=' environment | sort
+    ${ports2} =    Execute Command    runagent -m ${second_id} grep -E '^(CLIENT|SOCKET|WEBSOCKET|PROXY)_TCP_PORT=' environment | sort
+    Should Not Be Equal    ${ports1}    ${ports2}
+    ${rc} =    Execute Command    remove-module --no-preserve ${second_id}
+    ...    return_rc=True  return_stdout=False
+    Should Be Equal As Integers    ${rc}  0
 
 Check if coolify is removed correctly
     ${rc} =    Execute Command    remove-module --no-preserve ${module_id}

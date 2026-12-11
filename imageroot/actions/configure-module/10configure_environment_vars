@@ -42,3 +42,9 @@ except (TypeError, ValueError):
 retention = min(max(retention, 1), 365)
 agent.set_env("PRUNE_RETENTION_DAYS", str(retention))
 agent.set_env("PRUNE_RETENTION_HOURS", str(retention * 24))
+
+# Local hosting mounts the module user's Podman socket in the app container.
+local_hosting = data.get(
+    "enable_local_hosting", os.environ.get("LOCAL_HOSTING_ENABLED", "0") == "1"
+)
+agent.set_env("LOCAL_HOSTING_ENABLED", "1" if local_hosting else "0")
