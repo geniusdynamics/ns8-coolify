@@ -2,8 +2,11 @@
     "$schema": "http://json-schema.org/draft-07/schema#",
     "title": "Restart Coolify",
     "$id": "http://nethserver.org/json-schema/task/input/coolify/restart-app",
-    "description": "Restart the Coolify application container",
-    "type": "object",
+    "description": "Restart the Coolify application container. It takes no parameter, so an empty payload (null) is accepted too.",
+    "type": [
+        "object",
+        "null"
+    ],
     "properties": {},
     "additionalProperties": false
 }
