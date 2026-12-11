@@ -76,6 +76,15 @@
             "description": "Mount this instance's Podman socket in Coolify so it can deploy containers on this node; off by default",
             "default": false
         },
+        "additional_domains": {
+            "type": "array",
+            "items": {
+                "type": "string"
+            },
+            "title": "Additional domains",
+            "description": "Other host names served by NS8 Traefik towards the Coolify proxy, each with its own certificate; requires local hosting",
+            "default": []
+        },
         "allowed_ips": {
             "type": "array",
             "items": {
