@@ -28,6 +28,7 @@
     "title": "Settings",
     "configure_instance": "Configure {instance}",
     "save": "Save",
+    "restart_coolify": "Restart Coolify",
     "coolify_fqdn": "coolify hostname (FQDN)",
     "lets_encrypt": "Request LE Certificate",
     "http_to_https": "Force HTTPS",

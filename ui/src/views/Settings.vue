@@ -105,6 +105,21 @@
               :disabled="loading.getConfiguration || loading.configureModule"
               >{{ $t("settings.save") }}</NsButton
             >
+            <NsButton
+              kind="secondary"
+              class="mg-left"
+              :loading="loading.restartApp"
+              :disabled="loading.getConfiguration || loading.restartApp"
+              @click="restartApp"
+              >{{ $t("settings.restart_coolify") }}</NsButton
+            >
+            <NsInlineNotification
+              v-if="error.restartApp"
+              kind="error"
+              :title="$t('settings.restart_coolify')"
+              :description="error.restartApp"
+              :showCloseButton="false"
+            />
           </cv-form>
         </cv-tile>
       </cv-column>
@@ -148,10 +163,12 @@ export default {
       loading: {
         getConfiguration: false,
         configureModule: false,
+        restartApp: false,
       },
       error: {
         getConfiguration: "",
         configureModule: "",
+        restartApp: "",
         host: "",
         lets_encrypt: "",
         http2https: "",
@@ -324,6 +341,51 @@ export default {
       // reload configuration
       this.getConfiguration();
     },
+    async restartApp() {
+      this.error.restartApp = "";
+      this.loading.restartApp = true;
+      const taskAction = "restart-app";
+      const eventId = this.getUuid();
+
+      // register to task error
+      this.core.$root.$once(
+        `${taskAction}-aborted-${eventId}`,
+        this.restartAppAborted
+      );
+
+      // register to task completion
+      this.core.$root.$once(
+        `${taskAction}-completed-${eventId}`,
+        this.restartAppCompleted
+      );
+
+      const res = await to(
+        this.createModuleTaskForApp(this.instanceName, {
+          action: taskAction,
+          extra: {
+            title: this.$t("settings.restart_coolify"),
+            isNotificationHidden: true,
+            eventId,
+          },
+        })
+      );
+      const err = res[0];
+
+      if (err) {
+        console.error(`error creating task ${taskAction}`, err);
+        this.error.restartApp = this.getErrorMessage(err);
+        this.loading.restartApp = false;
+        return;
+      }
+    },
+    restartAppAborted(taskResult, taskContext) {
+      console.error(`${taskContext.action} aborted`, taskResult);
+      this.error.restartApp = this.$t("error.generic_error");
+      this.loading.restartApp = false;
+    },
+    restartAppCompleted() {
+      this.loading.restartApp = false;
+    },
   },
 };
 </script>
@@ -332,6 +394,10 @@ export default {
 @import "../styles/carbon-utils";
 .mg-bottom {
   margin-bottom: $spacing-06;
+}
+
+.mg-left {
+  margin-left: $spacing-03;
 }
 
 .maxwidth {

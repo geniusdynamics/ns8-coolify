@@ -62,6 +62,12 @@ Check if the realtime server works
     ${output} =    Execute Command    runagent -m ${module_id} podman ps --format '{{.Names}}'
     Should Not Contain    ${output}    soketi-app
 
+Check if the coolify app can be restarted
+    ${rc} =    Execute Command    api-cli run module/${module_id}/restart-app
+    ...    return_rc=True  return_stdout=False
+    Should Be Equal As Integers    ${rc}  0
+    Wait Until Keyword Succeeds    5 min    10 sec    Realtime server answers
+
 Check if the NethServer backup saves the instance
     # The local WebDAV destination of the node
     ${output}  ${rc} =    Execute Command    api-cli run cluster/list-cluster-backup-endpoints
