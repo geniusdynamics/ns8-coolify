@@ -85,6 +85,44 @@
                       $t("settings.ssh_host_key_checking_off")
                     }}</cv-dropdown-item>
                   </cv-dropdown>
+                  <cv-dropdown
+                    v-model="resourceProfile"
+                    :label="$t('settings.resource_profile')"
+                    :helper-text="$t('settings.resource_profile_helper')"
+                    :disabled="loading.getConfiguration || loading.configureModule"
+                    class="mg-bottom"
+                  >
+                    <cv-dropdown-item value="light">{{
+                      $t("settings.resource_profile_light")
+                    }}</cv-dropdown-item>
+                    <cv-dropdown-item value="standard">{{
+                      $t("settings.resource_profile_standard")
+                    }}</cv-dropdown-item>
+                    <cv-dropdown-item value="heavy">{{
+                      $t("settings.resource_profile_heavy")
+                    }}</cv-dropdown-item>
+                  </cv-dropdown>
+                  <cv-toggle
+                    v-model="pruneEnabled"
+                    :label="$t('settings.prune_enabled')"
+                    :disabled="loading.getConfiguration || loading.configureModule"
+                    class="mg-bottom"
+                  >
+                    <template slot="text-left">{{
+                      $t("settings.disabled")
+                    }}</template>
+                    <template slot="text-right">{{
+                      $t("settings.enabled")
+                    }}</template>
+                  </cv-toggle>
+                  <cv-text-input
+                    v-model="pruneRetentionDays"
+                    :label="$t('settings.prune_retention_days')"
+                    :helper-text="$t('settings.prune_retention_days_helper')"
+                    :invalid-message="error.prune_retention_days"
+                    :disabled="loading.getConfiguration || loading.configureModule || !pruneEnabled"
+                    class="mg-bottom"
+                  ></cv-text-input>
                 </template>
               </cv-accordion-item>
             </cv-accordion>
@@ -160,6 +198,9 @@ export default {
       isLetsEncryptEnabled: false,
       isHttpToHttpsEnabled: true,
       sshHostKeyChecking: "warn",
+      resourceProfile: "standard",
+      pruneEnabled: true,
+      pruneRetentionDays: "7",
       loading: {
         getConfiguration: false,
         configureModule: false,
@@ -173,6 +214,7 @@ export default {
         lets_encrypt: "",
         http2https: "",
         ssh_host_key_checking: "",
+        prune_retention_days: "",
       },
     };
   },
@@ -241,6 +283,9 @@ export default {
       this.isLetsEncryptEnabled = config.lets_encrypt;
       this.isHttpToHttpsEnabled = config.http2https;
       this.sshHostKeyChecking = config.ssh_host_key_checking || "warn";
+      this.resourceProfile = config.resource_profile || "standard";
+      this.pruneEnabled = config.prune_enabled !== false;
+      this.pruneRetentionDays = String(config.prune_retention_days || 7);
 
       this.loading.getConfiguration = false;
       this.focusElement("host");
@@ -255,6 +300,16 @@ export default {
         if (isValidationOk) {
           this.focusElement("host");
         }
+        isValidationOk = false;
+      }
+      const retention = Number(this.pruneRetentionDays);
+      if (
+        this.pruneEnabled &&
+        (!Number.isInteger(retention) || retention < 1 || retention > 365)
+      ) {
+        this.error.prune_retention_days = this.$t(
+          "settings.prune_retention_days_invalid"
+        );
         isValidationOk = false;
       }
       return isValidationOk;
@@ -311,6 +366,9 @@ export default {
             lets_encrypt: this.isLetsEncryptEnabled,
             http2https: this.isHttpToHttpsEnabled,
             ssh_host_key_checking: this.sshHostKeyChecking,
+            resource_profile: this.resourceProfile,
+            prune_enabled: this.pruneEnabled,
+            prune_retention_days: Number(this.pruneRetentionDays),
           },
           extra: {
             title: this.$t("settings.instance_configuration", {

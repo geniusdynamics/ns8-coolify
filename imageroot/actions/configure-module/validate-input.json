@@ -44,6 +44,31 @@
             "title": "SSH host key checking",
             "description": "How Coolify checks the SSH host key of a server: warn (default) notifies the team when a pinned key changes, enforce refuses the connection, off disables the check",
             "default": "warn"
+        },
+        "resource_profile": {
+            "type": "string",
+            "enum": [
+                "light",
+                "standard",
+                "heavy"
+            ],
+            "title": "Resource profile",
+            "description": "Tuning preset for the node size: light (2 GB), standard (4 GB) or heavy (8 GB and more)",
+            "default": "standard"
+        },
+        "prune_enabled": {
+            "type": "boolean",
+            "title": "Prune old images and build cache",
+            "description": "Run the weekly Podman prune of this instance",
+            "default": true
+        },
+        "prune_retention_days": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 365,
+            "title": "Prune retention (days)",
+            "description": "Keep images and build cache newer than this many days",
+            "default": 7
         }
     }
 }

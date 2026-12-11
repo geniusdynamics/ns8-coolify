@@ -54,6 +54,34 @@ Check if the secrets are private
     Should Contain    ${output}    SSH_HOST_KEY_CHECKING=enforce
     Should Not Contain    ${output}    PASSWORD
 
+Check if the resource profile and the prune can be configured
+    ${rc} =    Execute Command    api-cli run module/${module_id}/configure-module --data '{"host":"${HOST}","http2https":true,"lets_encrypt":false,"ssh_host_key_checking":"enforce","resource_profile":"light","prune_enabled":true,"prune_retention_days":3}'
+    ...    return_rc=True  return_stdout=False
+    Should Be Equal As Integers    ${rc}  0
+    ${rc} =    Execute Command    runagent -m ${module_id} grep -q '^PHP_FPM_PM_MAX_CHILDREN=10' coolify.env
+    ...    return_rc=True  return_stdout=False
+    Should Be Equal As Integers    ${rc}  0
+    ${rc} =    Execute Command    runagent -m ${module_id} grep -q '^PHP_MEMORY_LIMIT=256M' coolify.env
+    ...    return_rc=True  return_stdout=False
+    Should Be Equal As Integers    ${rc}  0
+    ${output} =    Execute Command    runagent -m ${module_id} systemctl --user is-active coolify-prune.timer
+    ...    return_rc=True
+    Should Contain    ${output}    active
+    # Turning the prune off disables its timer
+    ${rc} =    Execute Command    api-cli run module/${module_id}/configure-module --data '{"host":"${HOST}","http2https":true,"lets_encrypt":false,"ssh_host_key_checking":"enforce","prune_enabled":false}'
+    ...    return_rc=True  return_stdout=False
+    Should Be Equal As Integers    ${rc}  0
+    ${output}  ${rc} =    Execute Command    runagent -m ${module_id} systemctl --user is-enabled coolify-prune.timer
+    ...    return_rc=True
+    Should Not Be Equal As Integers    ${rc}  0
+    ${output}  ${rc} =    Execute Command    api-cli run module/${module_id}/get-configuration
+    ...    return_rc=True
+    Should Be Equal As Integers    ${rc}  0
+    &{config} =    Evaluate    json.loads('''${output}''')    modules=json
+    Should Be Equal    ${config.resource_profile}    light
+    Should Not Be True    ${config.prune_enabled}
+    Should Be Equal As Integers    ${config.prune_retention_days}    3
+
 Check if coolify works as expected
     Wait Until Keyword Succeeds    15 min    15 sec    Coolify answers through Traefik
 
