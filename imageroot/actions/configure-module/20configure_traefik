@@ -54,6 +54,10 @@ socket_tcp_port_2 = env_tcp_ports[2]
 agent.set_env("SOCKET_TCP_PORT", socket_tcp_port)
 agent.set_env("CLIENT_TCP_PORT", client_tcp_port)
 agent.set_env("WEBSOCKET_TCP_PORT", socket_tcp_port_2)
+# The fourth port is for the Coolify proxy of the local hosting: it cannot
+# bind 80/443 as a rootless user, and NS8 Traefik already owns them.
+if len(env_tcp_ports) > 3:
+    agent.set_env("PROXY_TCP_PORT", env_tcp_ports[3])
 # Find default traefik instance for current node
 default_traefik_id = agent.resolve_agent_id("traefik@node")
 if default_traefik_id is None:
