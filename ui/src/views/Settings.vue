@@ -130,6 +130,13 @@
                     :disabled="loading.getConfiguration || loading.configureModule"
                     class="mg-bottom"
                   ></cv-text-input>
+                  <cv-text-input
+                    v-model="additionalDomainsText"
+                    :label="$t('settings.additional_domains')"
+                    :helper-text="$t('settings.additional_domains_helper')"
+                    :disabled="loading.getConfiguration || loading.configureModule"
+                    class="mg-bottom"
+                  ></cv-text-input>
                   <cv-toggle
                     v-model="localHostingEnabled"
                     :label="$t('settings.local_hosting')"
@@ -233,6 +240,7 @@ export default {
       pruneRetentionDays: "7",
       allowedIpsText: "",
       localHostingEnabled: false,
+      additionalDomainsText: "",
       loading: {
         getConfiguration: false,
         configureModule: false,
@@ -320,6 +328,7 @@ export default {
       this.pruneRetentionDays = String(config.prune_retention_days || 7);
       this.allowedIpsText = (config.allowed_ips || []).join(", ");
       this.localHostingEnabled = !!config.enable_local_hosting;
+      this.additionalDomainsText = (config.additional_domains || []).join(", ");
 
       this.loading.getConfiguration = false;
       this.focusElement("host");
@@ -404,6 +413,10 @@ export default {
             prune_enabled: this.pruneEnabled,
             prune_retention_days: Number(this.pruneRetentionDays),
             enable_local_hosting: this.localHostingEnabled,
+            additional_domains: this.additionalDomainsText
+              .split(",")
+              .map((d) => d.trim())
+              .filter(Boolean),
             allowed_ips: this.allowedIpsText
               .split(",")
               .map((ip) => ip.trim())
