@@ -78,6 +78,12 @@
             "type": "boolean",
             "title": "Allow local hosting",
             "description": "Coolify can deploy containers on this node through its Podman socket"
+        },
+        "proxy_tcp_port": {
+            "type": "integer",
+            "minimum": 0,
+            "title": "Coolify proxy port",
+            "description": "Local port reserved for the Coolify proxy (0 when not allocated)"
         }
     }
 }

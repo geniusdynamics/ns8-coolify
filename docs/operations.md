@@ -65,3 +65,25 @@ Coolify's authentication settings are configured in its UI. When connecting an
 NS8 identity provider, use the callback URLs shown on the Settings page and the
 `openid email profile` scopes; the module never writes Coolify's database
 directly.
+
+## Local hosting and routing
+
+`enable_local_hosting` mounts this instance's Podman socket in Coolify, so it
+can deploy containers on the same node. It is off by default; the socket is
+enabled only while the toggle is on.
+
+The module reserves a fourth TCP port for Coolify's proxy
+(`proxy_tcp_port` in `get-configuration`). Coolify's proxy cannot bind 80/443
+here: a rootless user cannot open privileged ports on the node and NS8 Traefik
+already owns them. To publish a Coolify app:
+
+1. In Coolify, *Servers > this server > Proxy > Configuration*, set the proxy
+   ports to `127.0.0.1:<proxy_tcp_port>:80` (drop the 80/443 mappings) and
+   disable the HTTPS redirect: NS8 Traefik terminates TLS. Make the change
+   there, not on disk: Coolify rewrites the proxy compose file from its saved
+   configuration.
+2. In NS8, create an HTTP route for the app domain pointing to
+   `http://127.0.0.1:<proxy_tcp_port>` (Sites page, with Let's Encrypt).
+3. The Coolify proxy matches the domain and forwards to the app container.
+
+Keep the proxy bound to `127.0.0.1`: NS8 Traefik is the only public entry.

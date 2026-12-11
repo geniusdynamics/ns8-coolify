@@ -167,6 +167,11 @@ Check if local hosting can be enabled
     Should Be Equal As Integers    ${rc}  0
     Podman socket is active
     Wait Until Keyword Succeeds    5 min    10 sec    Coolify app has the podman socket
+    ${output}  ${rc} =    Execute Command    api-cli run module/${module_id}/get-configuration
+    ...    return_rc=True
+    Should Be Equal As Integers    ${rc}  0
+    &{config} =    Evaluate    json.loads('''${output}''')    modules=json
+    Should Not Be Equal As Integers    ${config.proxy_tcp_port}    0
 
 Check if local hosting can be disabled
     ${rc} =    Execute Command    api-cli run module/${module_id}/configure-module --data '{"host":"${HOST}","http2https":true,"lets_encrypt":false,"enable_local_hosting":false}'
