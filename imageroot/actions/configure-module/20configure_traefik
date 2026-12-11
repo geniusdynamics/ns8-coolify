@@ -7,6 +7,7 @@
 
 import ipaddress
 import json
+import re
 import sys
 import agent
 import agent.tasks
@@ -58,6 +59,55 @@ agent.set_env("WEBSOCKET_TCP_PORT", socket_tcp_port_2)
 # bind 80/443 as a rootless user, and NS8 Traefik already owns them.
 if len(env_tcp_ports) > 3:
     agent.set_env("PROXY_TCP_PORT", env_tcp_ports[3])
+proxy_port = env_tcp_ports[3] if len(env_tcp_ports) > 3 else os.environ.get("PROXY_TCP_PORT", "")
+
+# Additional domains: one Traefik route each towards the Coolify proxy. NS8
+# Traefik terminates TLS for them exactly as for the main host, so Coolify
+# never needs a certificate of its own.
+DOMAIN_RE = re.compile(r"^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$")
+domains = []
+for entry in data.get("additional_domains") or []:
+    entry = entry.strip().lower()
+    if not entry:
+        continue
+    if not DOMAIN_RE.match(entry):
+        print(f"Invalid domain: {entry}", file=sys.stderr)
+        sys.exit(1)
+    domains.append(entry)
+if domains and not proxy_port:
+    print("Additional domains need local hosting: enable it first", file=sys.stderr)
+    sys.exit(1)
+previous = [d for d in os.environ.get("TRAEFIK_ADDITIONAL_DOMAINS", "").split(",") if d]
+
+
+def route_name(domain):
+    return os.environ["MODULE_ID"] + "-domain-" + re.sub(r"[^a-z0-9]+", "-", domain)
+
+
+# Remove the routes of the domains that are no longer configured
+for domain in previous:
+    if domain not in domains:
+        agent.tasks.run(
+            agent_id=agent.resolve_agent_id("traefik@node"),
+            action="delete-route",
+            data={"instance": route_name(domain)},
+        )
+
+# Add or refresh the routes of the configured domains
+for domain in domains:
+    response = agent.tasks.run(
+        agent_id=agent.resolve_agent_id("traefik@node"),
+        action="set-route",
+        data={
+            "instance": route_name(domain),
+            "url": "http://127.0.0.1:" + proxy_port,
+            "host": domain,
+            "http2https": h2hs,
+            "lets_encrypt": le,
+        },
+    )
+    agent.assert_exp(response["exit_code"] == 0)
+agent.set_env("TRAEFIK_ADDITIONAL_DOMAINS", ",".join(domains))
 # Find default traefik instance for current node
 default_traefik_id = agent.resolve_agent_id("traefik@node")
 if default_traefik_id is None:

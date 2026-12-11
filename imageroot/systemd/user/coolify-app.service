@@ -20,10 +20,10 @@ ExecStartPre=/bin/rm -f %t/coolify-app.pid %t/coolify-app.ctr-id
 ExecStartPre=-runagent discover-smarthost
 # The podman run, with the optional local Podman socket mount
 ExecStart=runagent start-coolify-app
-ExecStop=/usr/bin/podman stop --ignore --cidfile %t/coolify-app.ctr-id -t 10
+ExecStop=-/usr/bin/podman stop --ignore --cidfile %t/coolify-app.ctr-id -t 30
 ExecReload=/usr/bin/podman kill -s HUP coolify-app
 SyslogIdentifier=%u
-ExecStopPost=/usr/bin/podman rm --ignore -f --cidfile %t/coolify-app.ctr-id
+ExecStopPost=-/usr/bin/podman rm --ignore -f --cidfile %t/coolify-app.ctr-id
 PIDFile=%t/coolify-app.pid
 Type=forking
 

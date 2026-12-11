@@ -84,6 +84,14 @@
             "minimum": 0,
             "title": "Coolify proxy port",
             "description": "Local port reserved for the Coolify proxy (0 when not allocated)"
+        },
+        "additional_domains": {
+            "type": "array",
+            "items": {
+                "type": "string"
+            },
+            "title": "Additional domains",
+            "description": "Other host names routed to the Coolify proxy"
         }
     }
 }

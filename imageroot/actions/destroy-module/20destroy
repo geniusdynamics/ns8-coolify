@@ -8,6 +8,7 @@
 # Remove traefik route
 
 import os
+import re
 import sys
 import json
 import agent
@@ -49,3 +50,12 @@ response = agent.tasks.run(
 
 # Check if traefik configuration has been successfull
 agent.assert_exp(response["exit_code"] == 0)
+
+# Remove the routes of the additional domains
+for domain in [d for d in os.environ.get("TRAEFIK_ADDITIONAL_DOMAINS", "").split(",") if d]:
+    response = agent.tasks.run(
+        agent_id=default_traefik_id,
+        action="delete-route",
+        data={"instance": os.environ["MODULE_ID"] + "-domain-" + re.sub(r"[^a-z0-9]+", "-", domain)},
+    )
+    agent.assert_exp(response["exit_code"] == 0)
