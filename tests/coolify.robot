@@ -15,6 +15,21 @@ Realtime server answers
     ...    return_rc=True  return_stdout=False
     Should Be Equal As Integers    ${rc}  0
 
+Podman socket is active
+    ${output} =    Execute Command    runagent -m ${module_id} systemctl --user is-active podman.socket
+    ...    return_rc=True
+    Should Contain    ${output}    active
+
+Coolify app has the podman socket
+    ${rc} =    Execute Command    runagent -m ${module_id} podman exec coolify-app test -S /var/run/docker.sock
+    ...    return_rc=True  return_stdout=False
+    Should Be Equal As Integers    ${rc}  0
+
+Coolify app has no podman socket
+    ${rc} =    Execute Command    runagent -m ${module_id} podman exec coolify-app test -S /var/run/docker.sock
+    ...    return_rc=True  return_stdout=False
+    Should Not Be Equal As Integers    ${rc}  0
+
 Database has its tables
     [Arguments]    ${module_id}
     ${output}  ${rc} =    Execute Command    runagent -m ${module_id} podman exec postgres-app psql -U coolify -d coolify -tAc "select count(*) from information_schema.tables where table_schema='public'"
@@ -145,6 +160,19 @@ Check if the restored instance keeps its data
     # The PostgreSQL dump was loaded: the Coolify schema is back
     Wait Until Keyword Succeeds    5 min    15 sec    Database has its tables    ${module_id}
     Wait Until Keyword Succeeds    15 min    15 sec    Coolify answers through Traefik
+
+Check if local hosting can be enabled
+    ${rc} =    Execute Command    api-cli run module/${module_id}/configure-module --data '{"host":"${HOST}","http2https":true,"lets_encrypt":false,"enable_local_hosting":true}'
+    ...    return_rc=True  return_stdout=False
+    Should Be Equal As Integers    ${rc}  0
+    Podman socket is active
+    Wait Until Keyword Succeeds    5 min    10 sec    Coolify app has the podman socket
+
+Check if local hosting can be disabled
+    ${rc} =    Execute Command    api-cli run module/${module_id}/configure-module --data '{"host":"${HOST}","http2https":true,"lets_encrypt":false,"enable_local_hosting":false}'
+    ...    return_rc=True  return_stdout=False
+    Should Be Equal As Integers    ${rc}  0
+    Wait Until Keyword Succeeds    5 min    10 sec    Coolify app has no podman socket
 
 Check if coolify is removed correctly
     ${rc} =    Execute Command    remove-module --no-preserve ${module_id}
