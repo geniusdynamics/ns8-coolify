@@ -1,0 +1,16 @@
+#!/bin/bash
+
+#
+# Copyright (C) 2026 Genius Dynamics
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+
+set -e
+
+# Redirect any output to the journal (stderr)
+exec 1>&2
+
+# Restart only the application container: Coolify reopens its first-run
+# registration window when no administrator exists yet, and an update of
+# its configuration is picked up without touching the database or the pod.
+systemctl --user restart coolify-app.service

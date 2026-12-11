@@ -24,3 +24,21 @@ agent.set_env(
     "SSH_HOST_KEY_CHECKING",
     data.get("ssh_host_key_checking", os.environ.get("SSH_HOST_KEY_CHECKING", "warn")),
 )
+
+# Tuning preset and weekly prune. A request without a field keeps the current
+# value, so older UIs and migrations do not reset them.
+profile = data.get("resource_profile", os.environ.get("RESOURCE_PROFILE", "standard"))
+if profile not in ("light", "standard", "heavy"):
+    profile = "standard"
+agent.set_env("RESOURCE_PROFILE", profile)
+
+prune_enabled = data.get("prune_enabled", os.environ.get("PRUNE_ENABLED", "1") in ("1", "true", "True"))
+agent.set_env("PRUNE_ENABLED", "1" if prune_enabled else "0")
+
+try:
+    retention = int(data.get("prune_retention_days", os.environ.get("PRUNE_RETENTION_DAYS", "7")))
+except (TypeError, ValueError):
+    retention = 7
+retention = min(max(retention, 1), 365)
+agent.set_env("PRUNE_RETENTION_DAYS", str(retention))
+agent.set_env("PRUNE_RETENTION_HOURS", str(retention * 24))

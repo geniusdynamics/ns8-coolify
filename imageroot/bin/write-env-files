@@ -134,15 +134,30 @@ ssh_host_key_checking = env.get("SSH_HOST_KEY_CHECKING", "warn")
 if ssh_host_key_checking not in ("warn", "enforce", "off"):
     ssh_host_key_checking = "warn"
 
+# Resource profile: a preset over Coolify's tuning variables. PHP_MEMORY_LIMIT
+# and SCHEDULED_JOBS_DISPATCH_MODE are documented instance settings, and the
+# PHP base image reads PHP_FPM_PM_MAX_CHILDREN.
+PROFILES = {
+    "light": {"PHP_MEMORY_LIMIT": "256M", "PHP_FPM_PM_MAX_CHILDREN": "10",
+              "HORIZON_MAX_PROCESSES": "2", "SCHEDULED_JOBS_DISPATCH_MODE": "sequential"},
+    "standard": {"PHP_MEMORY_LIMIT": "1024M", "PHP_FPM_PM_MAX_CHILDREN": "20",
+                 "HORIZON_MAX_PROCESSES": "10", "SCHEDULED_JOBS_DISPATCH_MODE": "sequential"},
+    "heavy": {"PHP_MEMORY_LIMIT": "2048M", "PHP_FPM_PM_MAX_CHILDREN": "40",
+              "HORIZON_MAX_PROCESSES": "20", "SCHEDULED_JOBS_DISPATCH_MODE": "concurrent"},
+}
+profile = PROFILES.get(env.get("RESOURCE_PROFILE", "standard"), PROFILES["standard"])
+
 coolify = {
     "APP_URL": f"https://{host}" if host else "",
     "QUEUE_CONNECTION": keep("QUEUE_CONNECTION", "redis"),
     "HORIZON_BALANCE": keep("HORIZON_BALANCE", "0"),
     "HORIZON_MIN_PROCESSES": keep("HORIZON_MIN_PROCESSES", "1"),
-    "HORIZON_MAX_PROCESSES": keep("HORIZON_MAX_PROCESSES", "10"),
+    "HORIZON_MAX_PROCESSES": profile["HORIZON_MAX_PROCESSES"],
+    "SCHEDULED_JOBS_DISPATCH_MODE": profile["SCHEDULED_JOBS_DISPATCH_MODE"],
+    "PHP_FPM_PM_MAX_CHILDREN": profile["PHP_FPM_PM_MAX_CHILDREN"],
     "HORIZON_BALANCE_MAX_SHIFT": keep("HORIZON_BALANCE_MAX_SHIFT", "1"),
     "HORIZON_BALANCE_COOLDOWN": keep("HORIZON_BALANCE_COOLDOWN", "10"),
-    "PHP_MEMORY_LIMIT": keep("PHP_MEMORY_LIMIT", "1024M"),
+    "PHP_MEMORY_LIMIT": profile["PHP_MEMORY_LIMIT"],
     # The PHP base image reads PHP_FPM_PM_*: releases up to 1.8.0 wrote
     # PHP_PM_*, which had no effect
     "PHP_FPM_PM_CONTROL": keep("PHP_FPM_PM_CONTROL", "dynamic", "PHP_PM_CONTROL"),

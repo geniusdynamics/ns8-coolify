@@ -1,0 +1,9 @@
+[Unit]
+Description=Prune old Coolify images and build cache
+
+[Service]
+Type=oneshot
+EnvironmentFile=-%S/state/environment
+# The timer stays enabled: the prune is skipped when the instance disables it
+ExecCondition=/bin/sh -c '[ "${PRUNE_ENABLED:-1}" = "1" ]'
+ExecStart=/usr/bin/podman system prune --force --filter until=${PRUNE_RETENTION_HOURS:-168}h
