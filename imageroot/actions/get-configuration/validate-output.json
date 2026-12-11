@@ -73,6 +73,11 @@
             },
             "title": "Allowed IP addresses",
             "description": "IPs or CIDR networks allowed to open the dashboard"
+        },
+        "enable_local_hosting": {
+            "type": "boolean",
+            "title": "Allow local hosting",
+            "description": "Coolify can deploy containers on this node through its Podman socket"
         }
     }
 }

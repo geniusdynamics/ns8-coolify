@@ -13,6 +13,13 @@ exec 1>&2
 
 touch smarthost.env
 
+# The Podman socket is only exposed when local hosting is enabled
+if [ "${LOCAL_HOSTING_ENABLED:-0}" = "1" ]; then
+    systemctl --user enable --now podman.socket
+else
+    systemctl --user disable --now podman.socket
+fi
+
 # List every unit: restarting the pod alone does not restart its containers
 systemctl --user enable coolify.service
 systemctl --user restart coolify.service postgres-app.service redis-app.service coolify-app.service
