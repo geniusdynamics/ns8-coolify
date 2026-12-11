@@ -68,7 +68,7 @@ Check if the resource profile and the prune can be configured
     ...    return_rc=True
     Should Contain    ${output}    active
     # Turning the prune off disables its timer
-    ${rc} =    Execute Command    api-cli run module/${module_id}/configure-module --data '{"host":"${HOST}","http2https":true,"lets_encrypt":false,"ssh_host_key_checking":"enforce","prune_enabled":false}'
+    ${rc} =    Execute Command    api-cli run module/${module_id}/configure-module --data '{"host":"${HOST}","http2https":true,"lets_encrypt":false,"ssh_host_key_checking":"enforce","prune_enabled":false,"allowed_ips":["127.0.0.1/32"]}'
     ...    return_rc=True  return_stdout=False
     Should Be Equal As Integers    ${rc}  0
     ${output}  ${rc} =    Execute Command    runagent -m ${module_id} systemctl --user is-enabled coolify-prune.timer
@@ -81,6 +81,7 @@ Check if the resource profile and the prune can be configured
     Should Be Equal    ${config.resource_profile}    light
     Should Not Be True    ${config.prune_enabled}
     Should Be Equal As Integers    ${config.prune_retention_days}    3
+    Should Contain    ${config.allowed_ips}    127.0.0.1/32
 
 Check if coolify works as expected
     Wait Until Keyword Succeeds    15 min    15 sec    Coolify answers through Traefik

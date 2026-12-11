@@ -27,5 +27,6 @@ if config["resource_profile"] not in ("light", "standard", "heavy"):
     config["resource_profile"] = "standard"
 config["prune_enabled"] = os.getenv("PRUNE_ENABLED", "1") == "1"
 config["prune_retention_days"] = int(os.getenv("PRUNE_RETENTION_DAYS", "7"))
+config["allowed_ips"] = [ip for ip in os.getenv("TRAEFIK_ALLOWED_IPS", "").split(",") if ip]
 
 json.dump(config, fp=sys.stdout)

@@ -69,6 +69,15 @@
             "title": "Prune retention (days)",
             "description": "Keep images and build cache newer than this many days",
             "default": 7
+        },
+        "allowed_ips": {
+            "type": "array",
+            "items": {
+                "type": "string"
+            },
+            "title": "Allowed IP addresses",
+            "description": "Optional list of IP addresses or CIDR networks that may open the dashboard; empty means everyone",
+            "default": []
         }
     }
 }

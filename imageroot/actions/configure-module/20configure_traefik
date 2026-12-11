@@ -5,6 +5,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 #
 
+import ipaddress
 import json
 import sys
 import agent
@@ -25,6 +26,22 @@ le = data.get("lets_encrypt", False)
 agent.set_env("TRAEFIK_HOST", host)
 agent.set_env("TRAEFIK_HTTP2HTTPS", h2hs)
 agent.set_env("TRAEFIK_LETS_ENCRYPT", le)
+
+# Optional dashboard allowlist. The Traefik set-route action accepts
+# ip_allowlist (CIDR or plain address); an invalid entry is refused here,
+# before anything is written.
+allowed_ips = []
+for entry in data.get("allowed_ips") or []:
+    entry = entry.strip()
+    if not entry:
+        continue
+    try:
+        ipaddress.ip_network(entry, strict=False)
+    except ValueError:
+        print(f"Invalid IP address or network: {entry}", file=sys.stderr)
+        sys.exit(1)
+    allowed_ips.append(entry)
+agent.set_env("TRAEFIK_ALLOWED_IPS", ",".join(allowed_ips))
 
 # Make sure everything is saved inside the environment file
 # just before starting systemd unit
@@ -51,6 +68,7 @@ response = agent.tasks.run(
         "host": host,
         "http2https": h2hs,
         "lets_encrypt": le,
+        **({"ip_allowlist": allowed_ips} if allowed_ips else {}),
     },
 )
 response = agent.tasks.run(

@@ -123,6 +123,23 @@
                     :disabled="loading.getConfiguration || loading.configureModule || !pruneEnabled"
                     class="mg-bottom"
                   ></cv-text-input>
+                  <cv-text-input
+                    v-model="allowedIpsText"
+                    :label="$t('settings.allowed_ips')"
+                    :helper-text="$t('settings.allowed_ips_helper')"
+                    :disabled="loading.getConfiguration || loading.configureModule"
+                    class="mg-bottom"
+                  ></cv-text-input>
+                  <div class="oidc-help">
+                    <p>{{ $t("settings.oidc_help") }}</p>
+                    <ul>
+                      <li>Generic OIDC: https://{{ host }}/auth/oidc/callback</li>
+                      <li>Zitadel: https://{{ host }}/auth/zitadel/callback</li>
+                      <li>Authentik: https://{{ host }}/auth/authentik/callback</li>
+                      <li>{{ $t("settings.oidc_scopes") }}: openid email profile</li>
+                    </ul>
+                    <p>{{ $t("settings.oidc_help_steps") }}</p>
+                  </div>
                 </template>
               </cv-accordion-item>
             </cv-accordion>
@@ -201,6 +218,7 @@ export default {
       resourceProfile: "standard",
       pruneEnabled: true,
       pruneRetentionDays: "7",
+      allowedIpsText: "",
       loading: {
         getConfiguration: false,
         configureModule: false,
@@ -286,6 +304,7 @@ export default {
       this.resourceProfile = config.resource_profile || "standard";
       this.pruneEnabled = config.prune_enabled !== false;
       this.pruneRetentionDays = String(config.prune_retention_days || 7);
+      this.allowedIpsText = (config.allowed_ips || []).join(", ");
 
       this.loading.getConfiguration = false;
       this.focusElement("host");
@@ -369,6 +388,10 @@ export default {
             resource_profile: this.resourceProfile,
             prune_enabled: this.pruneEnabled,
             prune_retention_days: Number(this.pruneRetentionDays),
+            allowed_ips: this.allowedIpsText
+              .split(",")
+              .map((ip) => ip.trim())
+              .filter(Boolean),
           },
           extra: {
             title: this.$t("settings.instance_configuration", {
