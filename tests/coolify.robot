@@ -179,6 +179,23 @@ Check if local hosting can be disabled
     Should Be Equal As Integers    ${rc}  0
     Wait Until Keyword Succeeds    5 min    10 sec    Coolify app has no podman socket
 
+Check if a second instance is isolated
+    ${output}  ${rc} =    Execute Command    add-module ${IMAGE_URL} 1
+    ...    return_rc=True
+    Should Be Equal As Integers    ${rc}  0
+    &{second} =    Evaluate    ${output}
+    Set Suite Variable    ${second_id}    ${second.module_id}
+    ${rc} =    Execute Command    api-cli run module/${second_id}/configure-module --data '{"host":"second.${HOST}","http2https":true,"lets_encrypt":false}'
+    ...    return_rc=True  return_stdout=False
+    Should Be Equal As Integers    ${rc}  0
+    # Each instance gets its own NS8 TCP ports
+    ${ports1} =    Execute Command    runagent -m ${module_id} grep -E '^(CLIENT|SOCKET|WEBSOCKET|PROXY)_TCP_PORT=' environment | sort
+    ${ports2} =    Execute Command    runagent -m ${second_id} grep -E '^(CLIENT|SOCKET|WEBSOCKET|PROXY)_TCP_PORT=' environment | sort
+    Should Not Be Equal    ${ports1}    ${ports2}
+    ${rc} =    Execute Command    remove-module --no-preserve ${second_id}
+    ...    return_rc=True  return_stdout=False
+    Should Be Equal As Integers    ${rc}  0
+
 Check if coolify is removed correctly
     ${rc} =    Execute Command    remove-module --no-preserve ${module_id}
     ...    return_rc=True  return_stdout=False
